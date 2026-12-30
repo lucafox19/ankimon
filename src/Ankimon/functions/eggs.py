@@ -1,0 +1,30 @@
+##egg rules preliminary
+
+import csv
+
+default_cycle_steps = 128
+steps_per_review = 20
+default_cycles = 20
+
+
+def load_hatch_cycles(path):
+    ##checks the egg cycles for each species on startup only
+    with open(path, encoding="utf-8") as file:
+        return {
+            int(row["id"]): int(row["hatch_counter"] or default_cycles)
+            for row in csv.DictReader(file)
+        }
+
+
+def new_egg(species_id, hatch_cycles):
+    cycles_required = hatch_cycles.get(species_id, default_cycles)
+    return {"species_id": species_id, "steps_remaining": cycles_required * default_cycle_steps}
+
+
+def add_review(egg):
+    steps_remaining = max(0, egg["steps_remaining"] - steps_per_review)
+    return {**egg, "steps_remaining": steps_remaining}
+
+
+def is_cooked(egg):
+    return egg["steps_remaining"] == 0
