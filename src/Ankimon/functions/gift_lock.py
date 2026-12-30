@@ -12,6 +12,7 @@ UNLOCK_LEVEL = "unlock_level"
 # Trainer levels have no end. This is the most that a gift or a trade can ask for.
 HIGHEST = 999
 
+from .eggs import is_egg
 
 def is_unlock_level(value):
     """Whether this can be the level of a lock. type(), because True is an int."""
@@ -36,6 +37,8 @@ def why_locked(pokemon, db, name=""):
     ``db`` is the save that it is in. Its trainer level counts, and not the one in
     ``services``: the save is checked before those exist, and a second one can be open.
     """
+    if is_egg(pokemon):
+        return "An egg can't battle until it hatches."
     needed = unlock_level(pokemon)
     if not needed:
         return ""

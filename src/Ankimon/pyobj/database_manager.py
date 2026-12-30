@@ -3540,13 +3540,16 @@ class AnkimonDB:
         """
         cursor = self.execute(
             f"""
-            SELECT individual_id, json_extract(data, '$.{UNLOCK_LEVEL}') AS {UNLOCK_LEVEL}
+            SELECT individual_id, json_extract(data, '$.{UNLOCK_LEVEL}') AS {UNLOCK_LEVEL},
+                   json_type(data, '$.egg') AS egg_type
             FROM team LEFT JOIN captured_pokemon USING (individual_id)
             ORDER BY slot_position ASC
             """
         )
         results = []
         for row in cursor.fetchall():
+            if not with_locked and row["egg_type"] == "object":
+                continue
             if not with_locked and why_locked({UNLOCK_LEVEL: row[UNLOCK_LEVEL]}, self):
                 continue
             results.append({"individual_id": row["individual_id"]})

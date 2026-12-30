@@ -1,6 +1,7 @@
-##egg rules preliminary
+##egg rules 12/30/2026
 
 import csv
+import uuid
 
 default_cycle_steps = 128
 steps_per_review = 20
@@ -28,3 +29,9 @@ def add_review(egg):
 
 def is_cooked(egg):
     return egg["steps_remaining"] == 0
+
+def new_egg_record(species_id, hatch_cycles):
+    return {"individual_id": str(uuid.uuid4()), "egg": new_egg(species_id, hatch_cycles)}
+
+def is_egg(pokemon):
+    return isinstance(pokemon, dict) and isinstance(pokemon.get("egg"),dict)
