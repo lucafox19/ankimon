@@ -37,6 +37,7 @@ from typing import Any
 from aqt import gui_hooks
 
 from ..business import calculate_cp_from_dict
+from ..functions.eggs import without_eggs
 from ..functions.sprite_functions import get_sprite_path
 from ..resources import mypokemon_path, icon_path as pokeball_path, team_pokemon_path
 from ..services import services
@@ -401,7 +402,7 @@ def load_pokemon_team() -> list[dict[str, Any]]:
                     if team:
                         return team[:_MAX_TEAM_SIZE]
 
-                all_pokemon = db.get_all_pokemon()
+                all_pokemon = without_eggs(db.get_all_pokemon())
                 if all_pokemon:
                     return all_pokemon[:_MAX_TEAM_SIZE]
             except Exception as e:

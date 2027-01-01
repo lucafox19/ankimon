@@ -7,6 +7,7 @@ from typing import Optional
 from ..business import calculate_cp_from_dict, pokemon_cp_is_stale
 from ..services import services
 from ..utils import get_tier_by_id, repair_pokemon_tier
+from .eggs import without_eggs
 from .learnset_retrieval import get_random_moves_for_pokemon
 from .move_locks import change_moves
 from .pokedex_functions import search_pokedex_by_id
@@ -206,7 +207,8 @@ def repair_collection():
     adding default values if fields are missing. This handles data
     from older addon versions. Stat-related fields are ignored.
     """
-    pokemon_list = services.db.get_all_pokemon()
+    # An egg has none of these fields until it hatches, so leave it alone.
+    pokemon_list = without_eggs(services.db.get_all_pokemon())
     if not pokemon_list:
         return
 

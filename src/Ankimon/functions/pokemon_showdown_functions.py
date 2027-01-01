@@ -4,6 +4,7 @@ from aqt import mw
 from aqt.qt import QDialog, QLabel, Qt, QVBoxLayout
 from PyQt6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout, QLineEdit
 
+from ..functions.eggs import without_eggs
 from ..functions.gui_functions import set_window_icon
 from ..functions.pokedex_functions import search_pokedex
 from ..functions.url_functions import open_browser_window
@@ -136,7 +137,7 @@ def export_all_pkmn_showdown():
     # Get all pokemon data
     pokemon_info_complete_text = ""
     try:
-        captured_pokemon_data = services.db.get_all_pokemon()
+        captured_pokemon_data = without_eggs(services.db.get_all_pokemon())
 
         # Check if there are any captured Pokémon
         if captured_pokemon_data:
@@ -217,7 +218,7 @@ def flex_pokemon_collection():
     # Get all pokemon data
     pokemon_info_complete_text = ""
     try:
-        captured_pokemon_data = services.db.get_all_pokemon()
+        captured_pokemon_data = without_eggs(services.db.get_all_pokemon())
 
         # Check if there are any captured Pokémon
         if captured_pokemon_data:

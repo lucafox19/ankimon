@@ -43,6 +43,7 @@ except Exception:  # pragma: no cover - headless (PyQt6 not importable)
 
 from ..services import services
 from ..functions import encounter_functions as ef
+from ..functions.eggs import without_eggs
 from .. import business
 from ..functions.pokedex_functions import (
     search_pokedex,
@@ -125,7 +126,7 @@ class SimulatorBridge(QObject):
         avg_cp = 10.0
         try:
             if db is not None:
-                all_pkmn = db.get_all_pokemon()
+                all_pkmn = without_eggs(db.get_all_pokemon())
                 if all_pkmn:
                     cps = []
                     for p in all_pkmn:

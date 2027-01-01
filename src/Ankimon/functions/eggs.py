@@ -35,3 +35,8 @@ def new_egg_record(species_id, hatch_cycles):
 
 def is_egg(pokemon):
     return isinstance(pokemon, dict) and isinstance(pokemon.get("egg"),dict)
+
+
+def without_eggs(pokemon_list):
+    ##for code that needs a level, moves or CP, which an egg doesn't have yet
+    return [pokemon for pokemon in pokemon_list or [] if not is_egg(pokemon)]

@@ -64,6 +64,7 @@ from ..utils import (
 )
 from ..business import calc_experience, calculate_cp_from_dict
 from ..const import gen_ids
+from .eggs import without_eggs
 from .hp_recovery import keep_rest_clock
 from .encounter_persistence import (
     ENCOUNTER_KEY,
@@ -385,7 +386,7 @@ def calculate_mastery_index_ep(total_reviews, daily_average, trainer_level):
     try:
         db = services.db
         if db is not None:
-            all_pkmn = db.get_all_pokemon()
+            all_pkmn = without_eggs(db.get_all_pokemon())
             if all_pkmn:
                 cps = []
                 for p in all_pkmn:
