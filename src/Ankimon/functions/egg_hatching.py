@@ -6,7 +6,7 @@ The rules are in eggs.py. This module applies them to the save.
 from ..services import services
 from .badges_functions import check_for_badge, receive_badge
 from .drawing_utils import show_message
-from .eggs import add_review, is_cooked, is_egg
+from .eggs import add_review, is_cooked, is_egg, reviews_worth
 from .pokemon_functions import shiny_chance
 
 HATCH_LEVEL = 1
@@ -32,6 +32,13 @@ def after_reviews(record, reviews):
     return {**pokemon, "individual_id": record["individual_id"]}
 
 
+def _party_abilities(db):
+    """The abilities on the team, and that of the active Pokémon, which can be off it."""
+    ids = [member["individual_id"] for member in db.get_team()]
+    party = [*db.get_pokemons_by_individual_ids(ids), db.get_main_pokemon()]
+    return [pokemon.get("ability") for pokemon in party if pokemon]
+
+
 def count_review(collected_pokemon_ids, achievements):
     """Count one review for each egg on the team. Return the Pokémon that hatched.
 
@@ -42,12 +49,13 @@ def count_review(collected_pokemon_ids, achievements):
     hatched = []
     try:
         eggs = db.get_team_eggs()
+        worth = reviews_worth(_party_abilities(db)) if eggs else 1
     except Exception as error:
         _log(f"Could not read the eggs on the team: {error!r}")
         return hatched
     for individual_id in eggs:
         key = (str(db.db_path), individual_id)
-        reviews = _unsaved.pop(key, 0) + 1
+        reviews = _unsaved.pop(key, 0) + worth
         try:
             saved = db.update_egg(
                 individual_id, lambda record, count=reviews: after_reviews(record, count)

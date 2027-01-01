@@ -9,7 +9,7 @@ payloads the profile.js / team.js pages consume.
 import json
 import re
 
-from ..functions.eggs import is_egg
+from ..functions.eggs import is_egg, max_team_eggs
 from ..functions.gift_lock import UNLOCK_LEVEL, why_locked
 from ..services import services
 
@@ -800,6 +800,7 @@ class ProfileData:
 
         return {
             "max_size": MAX_TEAM_SIZE,
+            "max_eggs": max_team_eggs,
             "team": members,
             "saved_ids": saved_ids,  # The page sends them back with Save Team.
             "xp_share": str(xp_share) if xp_share else None,
@@ -988,6 +989,14 @@ class ProfileData:
                 return why_locked(p, services.db, name)
         return ""
 
+    @staticmethod
+    def _too_many_eggs(ids):
+        """Why these can't be a team, or "". As in the games, it needs room for a Pokémon."""
+        eggs = sum(map(is_egg, services.db.get_pokemons_by_individual_ids(ids)))
+        if eggs <= max_team_eggs:
+            return ""
+        return f"Your team can have {max_team_eggs} eggs at most."
+
     def handle_save_team(self, team_ids, xp_share_id, companion_id, loaded_ids):
         """Persist the chosen team + XP Share holder.
 
@@ -1017,9 +1026,11 @@ class ProfileData:
 
         try:
             is_current = loaded_ids == self._saved_team_ids()
-            locked = self._why_locked(
-                clean_ids, eggs_allowed=True
-            ) or self._why_locked([xp_share_id, companion_id])
+            locked = (
+                self._why_locked(clean_ids, eggs_allowed=True)
+                or self._why_locked([xp_share_id, companion_id])
+                or self._too_many_eggs(clean_ids)
+            )
         except Exception as e:
             return {"ok": False, "message": f"Failed to save team: {e}"}
         if locked:

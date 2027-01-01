@@ -40,3 +40,16 @@ def is_egg(pokemon):
 def without_eggs(pokemon_list):
     ##for code that needs a level, moves or CP, which an egg doesn't have yet
     return [pokemon for pokemon in pokemon_list or [] if not is_egg(pokemon)]
+
+
+##rules from the games: five eggs at most, and a warm pokemon halves the steps
+max_team_eggs = 5
+warm_abilities = ("flamebody", "magmaarmor", "steamengine")
+
+
+def reviews_worth(abilities):
+    ##how many reviews one card counts as. two warm pokemon don't stack
+    for ability in abilities:
+        if "".join(letter for letter in str(ability).lower() if letter.isalpha()) in warm_abilities:
+            return 2
+    return 1

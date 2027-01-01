@@ -24,6 +24,7 @@
         rotation: 3,           // The rotation key steps through this many members
         rotationKey: '9',
         spriteMode: 'static',
+        maxEggs: 5,            // As in the games, one place is for a Pokémon
         roster: null,          // null until it is loaded
         tab: 'party',
         foe: null,             // The type to meet in Matchups, or null for the team's best
@@ -576,6 +577,8 @@
         if (m.unusable) return `${m.n}: ${m.unusable}`;
         if (m.egg && state.picker?.xpShare) return 'An egg can’t hold XP Share.';
         const slot = state.picker?.xpShare ? -1 : state.team.findIndex((other) => other && sameId(other, m));
+        const eggs = state.team.filter((other, i) => other?.egg && i !== state.picker?.slot).length;
+        if (slot < 0 && m.egg && eggs >= state.maxEggs) return `Your team can have ${state.maxEggs} eggs at most.`;
         return slot < 0 ? '' : slot === state.picker.slot
             ? `${m.n} is already in this slot.`
             : `${m.n} is already in slot ${slot + 1}.`;
@@ -855,6 +858,7 @@
         // A holder that cannot be looked up right now must not get lost in the next save.
         state.xpShare = data?.xp_share_info || (data?.xp_share ? { id: data.xp_share, n: 'Unknown Pokémon' } : null);
         state.saved = { team: state.team, xpShare: state.xpShare };
+        state.maxEggs = data?.max_eggs ?? 5;
         state.savedIds = data?.saved_ids ?? null;
         state.activeId = data?.companion ?? null;
         state.foe = null;
