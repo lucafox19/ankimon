@@ -60,6 +60,7 @@ STATE = {
     "Ankimon.update_notice:_waiting": (PROFILE, "clear_waiting"),
     # --- Kept across a profile switch, keyed so it cannot leak ---
     "Ankimon.functions.condition_evolutions:_unsaved": (KEYED, "(save file, individual_id)"),
+    "Ankimon.functions.egg_hatching:_unsaved": (KEYED, "(save file, individual_id)"),
     "Ankimon.functions.encounter_functions:_unsaved_defeat_rewards": (KEYED, "(save file, individual_id)"),
     "Ankimon.functions.encounter_functions:_shiny_charm_catch_scan_save": (KEYED, "database identity"),
     "Ankimon.functions.encounter_persistence:_owner": (KEYED, "(db, db_path); kept across a reopen on purpose (#1122)"),

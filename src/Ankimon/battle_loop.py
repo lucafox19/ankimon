@@ -25,6 +25,7 @@ from .functions.battle_functions import (
     battle_lines,
 )
 from .functions.drawing_utils import show_message
+from .functions import egg_hatching
 from .utils import (
     safe_get_random_move,
     play_effect_sound,
@@ -426,6 +427,7 @@ def on_review_card(*args):
         ankimon_tracker_obj.general_card_count_for_battle += 1
 
         handle_review_count_achievement(total_reviews, achievements)
+        hatched = egg_hatching.count_review(s.collected_pokemon_ids, achievements)
 
         s.item_receive_value -= 1
         if s.item_receive_value <= 0:
@@ -978,6 +980,10 @@ def on_review_card(*args):
                 )
             except RuntimeError:
                 pass
+
+        # Last, or the messages of the battle would take its place.
+        if hatched:
+            egg_hatching.announce(hatched)
 
         if move_use_offer is not None:
             _offer_move_use_evolution(move_use_offer)

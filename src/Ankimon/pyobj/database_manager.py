@@ -30,6 +30,7 @@ from ..resources import (
     badges_path,
     team_pokemon_path as team_path,
 )
+from ..functions.eggs import is_egg
 from ..functions.gift_lock import UNLOCK_LEVEL, unlock_level, why_locked
 
 
@@ -2565,9 +2566,14 @@ class AnkimonDB:
         return replaced
 
     def get_pokemon_count(self) -> int:
-        """Returns the count of captured pokemon."""
+        """Returns the count of captured pokemon. An egg counts once it hatches."""
         cursor = self.execute("SELECT COUNT(*) FROM captured_pokemon")
-        return cursor.fetchone()[0]
+        total = cursor.fetchone()[0]
+        cursor = self.execute(
+            "SELECT COUNT(*) FROM captured_pokemon "
+            "WHERE pokedex_id IS NULL AND json_type(data, '$.egg') = 'object'"
+        )
+        return total - cursor.fetchone()[0]
 
     def get_shiny_count(self) -> int:
         """Returns the count of shiny pokemon."""
@@ -3559,6 +3565,35 @@ class AnkimonDB:
                 continue
             results.append({"individual_id": row["individual_id"]})
         return results
+
+    def get_team_eggs(self) -> List[str]:
+        """The individual_id of each egg on the team, in order."""
+        rows = self.execute(
+            """
+            SELECT individual_id FROM team JOIN captured_pokemon USING (individual_id)
+            WHERE json_type(data, '$.egg') = 'object'
+            ORDER BY slot_position ASC
+            """
+        )
+        return [row["individual_id"] for row in rows.fetchall()]
+
+    def update_egg(self, individual_id: str, patch):
+        """Save ``patch(record)`` in place of an egg. It can be what hatched from it.
+
+        Returns the saved record, None if this is no egg (any more), or False if the
+        database is busy. It never waits, because it runs in every review.
+        """
+        saved = self._patch_pokemon(
+            individual_id, lambda record: patch(record) if is_egg(record) else None
+        )
+        if isinstance(saved, dict) and not is_egg(saved):
+            self._clear_reviewer_ownership_cache()
+            try:
+                self.mark_as_caught(int(saved["id"]))
+            except Exception as e:
+                # The Pokemon is saved. The next start adds it to the Pokedex.
+                self._log("error", f"Failed to mark hatched pokemon as caught: {e}")
+        return saved
 
     # --- Pokemon History Operations ---
 
