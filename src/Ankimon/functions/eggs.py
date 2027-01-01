@@ -4,7 +4,7 @@ import csv
 import uuid
 
 default_cycle_steps = 128
-steps_per_defeat = default_cycle_steps  ##one defeat is one egg cycle
+steps_per_defeat = 32  ##so four defeats are one egg cycle. lower is slower
 default_cycles = 20
 
 

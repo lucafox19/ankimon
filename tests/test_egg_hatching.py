@@ -14,6 +14,7 @@ from Ankimon.pyobj.database_manager import AnkimonDB
 from Ankimon.services import services
 
 MAGIKARP = 129
+DEFEATS_TO_HATCH = -(-640 // steps_per_defeat)  # Rounded up, so that any pace works
 
 
 @pytest.fixture
@@ -63,7 +64,7 @@ def test_the_egg_becomes_a_pokemon_in_the_same_slot(db):
     key = add_egg(db)
     put_on_team(db, key, "eevee")
     badges = {}
-    assert defeat(4, badges) == [] and not badges
+    assert defeat(DEFEATS_TO_HATCH - 1, badges) == [] and not badges
     assert db.get_pokemon_count() == 1 and MAGIKARP not in db.get_caught_ids()
 
     (hatched,) = defeat(1, badges)
@@ -96,7 +97,7 @@ def test_a_busy_save_neither_blocks_the_battle_nor_loses_it(db):
 def test_a_broken_egg_does_not_stop_the_others(db):
     broken, good = add_egg(db, species=999999), add_egg(db)
     put_on_team(db, broken, good)
-    assert [pokemon["individual_id"] for pokemon in defeat(40)] == [good]
+    assert [pokemon["individual_id"] for pokemon in defeat(DEFEATS_TO_HATCH)] == [good]
     assert is_egg(db.get_pokemon(broken))
 
 
@@ -108,10 +109,11 @@ d = Driver(
     seed={"main": {"species": "Snorlax", "level": 90, "moves": ["swift"]}},
     settings_overrides={"battle.cards_per_round": 1, "battle.automatic_battle": 0},
 )
-from Ankimon.functions.eggs import new_egg_record  # After Driver has set the path.
+from Ankimon.functions.eggs import new_egg_record, steps_per_defeat  # Driver sets the path.
 db = d.services.db
 main = db.get_main_pokemon()["individual_id"]
 egg = new_egg_record(129, {129: 2})
+egg["egg"]["steps_remaining"] = 2 * steps_per_defeat
 key = egg["individual_id"]
 db.save_pokemon(egg)
 db.save_team([{"individual_id": main}, {"individual_id": key}])
@@ -127,9 +129,9 @@ def steps():
     return db.get_pokemon(key)["egg"]["steps_remaining"]
 
 win(d.catch)
-assert steps() == 256  # Neither the answers nor a catch count.
+assert steps() == 2 * steps_per_defeat  # Neither the answers nor a catch count.
 win(d.defeat)
-assert steps() == 128
+assert steps() == steps_per_defeat
 before, events = win(d.defeat)
 assert not [e for e in before if e["type"] == "hatch"]
 assert [e["id"] for e in events if e["type"] == "hatch"] == [129], events

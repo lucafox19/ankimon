@@ -78,7 +78,7 @@ def test_a_magikarp_hatches_in_half_the_defeats(db):
     key = add_egg(db)
     db.save_pokemon(pokemon("slugma", "Magma Armor"))
     put_on_team(db, key, "slugma")
-    for _ in range(2):
+    for _ in range(-(-640 // (2 * steps_per_defeat)) - 1):
         egg_hatching.count_defeat({})
     assert is_egg(db.get_pokemon(key))
     assert egg_hatching.count_defeat({})[0]["id"] == MAGIKARP

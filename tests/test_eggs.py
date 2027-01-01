@@ -11,6 +11,7 @@ from Ankimon.functions.eggs import (
     load_hatch_cycles,
     new_egg,
     new_egg_record,
+    steps_per_defeat,
 )
 from Ankimon.functions.gift_lock import why_locked
 from Ankimon.pyobj.database_manager import AnkimonDB
@@ -40,13 +41,14 @@ def egg(db):
     return record
 
 
-def test_magikarp_hatches_after_5_defeats():
+def test_magikarp_hatches_after_5_egg_cycles():
     egg = new_egg(MAGIKARP, load_hatch_cycles(poke_species_path))
     defeats = 0
     while not is_cooked(egg):
         egg = add_defeat(egg)
         defeats += 1
-    assert defeats == 5
+    # 5 cycles of 128 steps, at any pace. A part of a defeat counts as one more.
+    assert (defeats - 1) * steps_per_defeat < 5 * 128 <= defeats * steps_per_defeat
 
 
 def test_only_an_egg_is_an_egg(egg):
