@@ -10,7 +10,7 @@ import pytest
 
 from Ankimon.ankimon_profile_web.profile_data import ProfileData
 from Ankimon.functions import egg_hatching
-from Ankimon.functions.eggs import is_egg, new_egg_record, reviews_worth, steps_per_review
+from Ankimon.functions.eggs import defeats_worth, is_egg, new_egg_record, steps_per_defeat
 from Ankimon.pyobj.database_manager import AnkimonDB
 from Ankimon.services import services
 
@@ -36,8 +36,8 @@ def pokemon(key, ability):
     return {"individual_id": key, "name": "eevee", "id": 133, "level": 5, "ability": ability}
 
 
-def add_egg(db):
-    record = new_egg_record(MAGIKARP, {MAGIKARP: 5})
+def add_egg(db, cycles=5):
+    record = new_egg_record(MAGIKARP, {MAGIKARP: cycles})
     db.save_pokemon(record)
     return record["individual_id"]
 
@@ -46,42 +46,42 @@ def put_on_team(db, *ids):
     db.save_team([{"individual_id": key} for key in ids])
 
 
-def steps_of_one_review(db, key):
+def steps_of_one_defeat(db, key):
     before = db.get_pokemon(key)["egg"]["steps_remaining"]
-    egg_hatching.count_review(set(), {})
+    egg_hatching.count_defeat({})
     return before - db.get_pokemon(key)["egg"]["steps_remaining"]
 
 
 @pytest.mark.parametrize("ability", ["Flame Body", "flame-body", "Magma Armor", "Steam Engine"])
 def test_a_warm_ability_counts_double_and_does_not_stack(ability):
-    assert reviews_worth(["Static", ability]) == 2
-    assert reviews_worth([ability, "Flame Body"]) == 2
+    assert defeats_worth(["Static", ability]) == 2
+    assert defeats_worth([ability, "Flame Body"]) == 2
 
 
 def test_other_abilities_change_nothing():
-    assert reviews_worth([]) == reviews_worth(["Blaze", None, "Shell Armor"]) == 1
+    assert defeats_worth([]) == defeats_worth(["Blaze", None, "Shell Armor"]) == 1
 
 
 def test_it_must_be_on_the_team_or_active(db):
-    key = add_egg(db)
+    key = add_egg(db, cycles=20)
     db.save_pokemon(pokemon("slugma", "Flame Body"))
     put_on_team(db, "eevee", key)
-    assert steps_of_one_review(db, key) == steps_per_review  # It is in the PC.
+    assert steps_of_one_defeat(db, key) == steps_per_defeat  # It is in the PC.
     put_on_team(db, "eevee", key, "slugma")
-    assert steps_of_one_review(db, key) == 2 * steps_per_review
+    assert steps_of_one_defeat(db, key) == 2 * steps_per_defeat
     put_on_team(db, key)
     db.set_main_pokemon("slugma")
-    assert steps_of_one_review(db, key) == 2 * steps_per_review
+    assert steps_of_one_defeat(db, key) == 2 * steps_per_defeat
 
 
-def test_a_magikarp_hatches_in_half_the_reviews(db):
+def test_a_magikarp_hatches_in_half_the_defeats(db):
     key = add_egg(db)
     db.save_pokemon(pokemon("slugma", "Magma Armor"))
     put_on_team(db, key, "slugma")
-    for _ in range(15):
-        egg_hatching.count_review(set(), {})
+    for _ in range(2):
+        egg_hatching.count_defeat({})
     assert is_egg(db.get_pokemon(key))
-    assert egg_hatching.count_review(set(), {})[0]["id"] == MAGIKARP
+    assert egg_hatching.count_defeat({})[0]["id"] == MAGIKARP
 
 
 def test_a_team_can_have_five_eggs_but_not_six(db):

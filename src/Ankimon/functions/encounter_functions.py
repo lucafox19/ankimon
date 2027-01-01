@@ -64,6 +64,7 @@ from ..utils import (
 )
 from ..business import calc_experience, calculate_cp_from_dict
 from ..const import gen_ids
+from . import egg_hatching
 from .eggs import without_eggs
 from .hp_recovery import keep_rest_clock
 from .encounter_persistence import (
@@ -2029,6 +2030,9 @@ def kill_pokemon(
         logger,
         evo_window,
     )
+    # An evolution can ask the player something, and the save can change meanwhile.
+    if same_battle_context():
+        egg_hatching.announce(egg_hatching.count_defeat(achievements))
 
     ankimon_tracker_obj.general_card_count_for_battle = 0
 

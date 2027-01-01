@@ -3581,7 +3581,7 @@ class AnkimonDB:
         """Save ``patch(record)`` in place of an egg. It can be what hatched from it.
 
         Returns the saved record, None if this is no egg (any more), or False if the
-        database is busy. It never waits, because it runs in every review.
+        database is busy. It never waits, because it runs during reviews.
         """
         saved = self._patch_pokemon(
             individual_id, lambda record: patch(record) if is_egg(record) else None

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from Ankimon.functions.eggs import (
-    add_review,
+    add_defeat,
     is_cooked,
     is_egg,
     load_hatch_cycles,
@@ -40,13 +40,13 @@ def egg(db):
     return record
 
 
-def test_magikarp_hatches_after_32_reviews():
+def test_magikarp_hatches_after_5_defeats():
     egg = new_egg(MAGIKARP, load_hatch_cycles(poke_species_path))
-    reviews = 0
+    defeats = 0
     while not is_cooked(egg):
-        egg = add_review(egg)
-        reviews += 1
-    assert reviews == 32
+        egg = add_defeat(egg)
+        defeats += 1
+    assert defeats == 5
 
 
 def test_only_an_egg_is_an_egg(egg):

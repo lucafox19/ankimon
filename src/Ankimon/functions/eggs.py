@@ -4,7 +4,7 @@ import csv
 import uuid
 
 default_cycle_steps = 128
-steps_per_review = 20
+steps_per_defeat = default_cycle_steps  ##one defeat is one egg cycle
 default_cycles = 20
 
 
@@ -22,8 +22,8 @@ def new_egg(species_id, hatch_cycles):
     return {"species_id": species_id, "steps_remaining": cycles_required * default_cycle_steps}
 
 
-def add_review(egg):
-    steps_remaining = max(0, egg["steps_remaining"] - steps_per_review)
+def add_defeat(egg):
+    steps_remaining = max(0, egg["steps_remaining"] - steps_per_defeat)
     return {**egg, "steps_remaining": steps_remaining}
 
 
@@ -47,8 +47,8 @@ max_team_eggs = 5
 warm_abilities = ("flamebody", "magmaarmor", "steamengine")
 
 
-def reviews_worth(abilities):
-    ##how many reviews one card counts as. two warm pokemon don't stack
+def defeats_worth(abilities):
+    ##how many defeats one counts as. two warm pokemon don't stack
     for ability in abilities:
         if "".join(letter for letter in str(ability).lower() if letter.isalpha()) in warm_abilities:
             return 2
