@@ -9,6 +9,7 @@ payloads the profile.js / team.js pages consume.
 import json
 import re
 
+from ..functions.eggs import is_egg
 from ..functions.gift_lock import UNLOCK_LEVEL, why_locked
 from ..services import services
 
@@ -16,9 +17,26 @@ from ..utils import get_all_sprites, POKEMON_NAME_LOOKUP
 from ..resources import trainer_sprites_path
 
 MAX_TEAM_SIZE = 6
+EGG_SPRITE = "../user_files/sprites/front_default/egg.png"
 
 # Base species that legitimately end in "mega" / "max" and are NOT form names.
 _NOT_FORMS = {"yanmega"}
+
+
+def _egg_stub(individual_id, steps_remaining):
+    """How the Team page shows an egg. It has no species, level, CP or types yet."""
+    return {
+        "id": individual_id,
+        "p": 0,
+        "n": "Egg",
+        "l": 0,
+        "cp": 0,
+        "types": [],
+        "ti": [],
+        "sprite": EGG_SPRITE,
+        "egg": 1,
+        "steps": int(steps_remaining or 0),
+    }
 
 
 def _capitalize_name(s):
@@ -567,7 +585,7 @@ class ProfileData:
     @staticmethod
     def _saved_team_ids():
         """Every saved id in order, also one whose Pokémon is gone."""
-        rows = services.db.get_team() or []
+        rows = services.db.get_team(with_eggs=True) or []
         return [str(t["individual_id"]) for t in rows if t.get("individual_id")]
 
     def _read_team(self):
@@ -585,6 +603,9 @@ class ProfileData:
         for ind_id in ordered_ids:
             p = by_id.get(ind_id)
             if not p:
+                continue
+            if is_egg(p):
+                stubs.append(_egg_stub(ind_id, p["egg"].get("steps_remaining")))
                 continue
             _types = self._pokemon_types(p.get("name"))
             stub = {
@@ -855,7 +876,9 @@ class ProfileData:
                             THEN json_extract(data, '$.nature') END AS spinda_nature,
                        json_extract(data, '$.gift_id') AS gift_id,
                        json_extract(data, '$.unlock_level') AS unlock_level,
-                       json_extract(data, '$.nickname') AS nickname
+                       json_extract(data, '$.nickname') AS nickname,
+                       json_type(data, '$.egg') AS egg_type,
+                       json_extract(data, '$.egg.steps_remaining') AS egg_steps
                 FROM captured_pokemon
                 ORDER BY COALESCE(json_extract(data, '$.cp'), 0) DESC,
                          level DESC, name ASC
@@ -870,6 +893,9 @@ class ProfileData:
         for row in rows:
             ind_id = row[0]
             name = row[1]
+            if ind_id and row[12] == "object":
+                choices.append(_egg_stub(ind_id, row[13]))
+                continue
             if not ind_id or not name:
                 continue
             pid = row[3] or 0
@@ -939,7 +965,7 @@ class ProfileData:
         garbage (~min) CP."""
         try:
             data = services.db.get_pokemon(individual_id)
-            if not data:
+            if not data or is_egg(data):
                 return 0
             cp = data.get("cp")
             if not cp:
@@ -951,10 +977,12 @@ class ProfileData:
             return 0
 
     @staticmethod
-    def _why_locked(ids):
+    def _why_locked(ids, eggs_allowed=False):
         """Why the player can't use one of these Pokémon yet, or ""."""
         for ind_id in filter(None, ids):
             p = services.db.get_pokemon(ind_id)
+            if eggs_allowed and is_egg(p):
+                continue
             if p and why_locked(p, services.db):
                 name = _local_species_name(p.get("name"), p.get("id"))
                 return why_locked(p, services.db, name)
@@ -989,7 +1017,9 @@ class ProfileData:
 
         try:
             is_current = loaded_ids == self._saved_team_ids()
-            locked = self._why_locked([*clean_ids, xp_share_id, companion_id])
+            locked = self._why_locked(
+                clean_ids, eggs_allowed=True
+            ) or self._why_locked([xp_share_id, companion_id])
         except Exception as e:
             return {"ok": False, "message": f"Failed to save team: {e}"}
         if locked:

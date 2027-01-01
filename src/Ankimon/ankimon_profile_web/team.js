@@ -108,7 +108,7 @@
     const typeLabel = (type, label) => `<span class="px-type" style="--type: ${typeColor(type)}">${esc(label || type)}</span>`;
     const typeLabels = (m) => (m.types || []).map((type, i) => typeLabel(type, m.ti?.[i])).join('');
     const cpOf = (m) => (m.cp ? num(m.cp) : '—');
-    const numbers = (m) => `<span class="numbers"><span>Lv <b>${esc(m.l)}</b></span> <span>CP <b>${cpOf(m)}</b></span></span>`;
+    const numbers = (m) => m.egg ? `<span class="numbers"><span><b>${num(m.steps)}</b> steps left</span></span>` : `<span class="numbers"><span>Lv <b>${esc(m.l)}</b></span> <span>CP <b>${cpOf(m)}</b></span></span>`;
 
     // ---------------- Type matchups ----------------
     // Attacking type -> defending type, without the 1x cells. This is the Gen 6+
@@ -168,13 +168,13 @@
     // ---------------- What each slot is doing ----------------
     // Saving closes gaps, so the rotation counts members and not slots.
     function rotationPlace(slot) {
-        const members = state.team.filter(Boolean);
+        const members = state.team.filter((m) => m && !m.egg);  // An egg is never sent out.
         const size = Math.min(state.rotation, members.length);
         const place = state.team[slot] ? members.indexOf(state.team[slot]) + 1 : 0;
         return size > 1 && place <= size ? place : 0;
     }
     const isActive = (m) => !!m && String(m.id) === String(state.activeId);
-    const getsXpShare = (m) => !!m && (state.wholeTeamXp || sameId(m, state.xpShare));
+    const getsXpShare = (m) => !!m && !m.egg && (state.wholeTeamXp || sameId(m, state.xpShare));
 
     // ---------------- Editing ----------------
     const slotChanged = (slot) => !sameId(state.team[slot], state.saved.team[slot]);
@@ -339,10 +339,11 @@
 
     function renderSummary() {
         const members = state.team.filter(Boolean);
-        const sum = (key) => members.reduce((total, m) => total + (Number(m[key]) || 0), 0);
+        const hatched = members.filter((m) => !m.egg);
+        const sum = (key) => hatched.reduce((total, m) => total + (Number(m[key]) || 0), 0);
         $('team-count').textContent = `${members.length}/${state.team.length}`;
-        $('team-level').textContent = members.length ? Math.round(sum('l') / members.length) : '—';
-        $('team-cp').textContent = members.length ? num(sum('cp')) : '—';
+        $('team-level').textContent = hatched.length ? Math.round(sum('l') / hatched.length) : '—';
+        $('team-cp').textContent = hatched.length ? num(sum('cp')) : '—';
 
         const holder = state.wholeTeamXp ? null : state.xpShare;
         const mode = state.wholeTeamXp ? 'ORAS' : 'Classic';
@@ -500,7 +501,7 @@
         $(`slot-${slot}`).scrollIntoView({ block: 'nearest' });
         openMenu(`slot-${slot}`, m.n, [
             { text: 'Switch', run: () => openPicker({ slot }) },
-            ...(state.wholeTeamXp ? [] : [share]),
+            ...(state.wholeTeamXp || m.egg ? [] : [share]),
             { text: 'Remove', run: () => setSlot(slot, null) },
             { text: 'Back' },
         ]);
@@ -573,6 +574,7 @@
     // Why a Pokémon cannot be picked, or '' if it can.
     function refusal(m) {
         if (m.unusable) return `${m.n}: ${m.unusable}`;
+        if (m.egg && state.picker?.xpShare) return 'An egg can’t hold XP Share.';
         const slot = state.picker?.xpShare ? -1 : state.team.findIndex((other) => other && sameId(other, m));
         return slot < 0 ? '' : slot === state.picker.slot
             ? `${m.n} is already in this slot.`

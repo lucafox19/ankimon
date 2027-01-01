@@ -3531,12 +3531,17 @@ class AnkimonDB:
             raise
         return True
 
-    def get_team(self, *, with_locked: bool = False) -> List[Dict[str, Any]]:
+    def get_team(
+        self, *, with_locked: bool = False, with_eggs: bool = False
+    ) -> List[Dict[str, Any]]:
         """Retrieves the current team as a list of dicts with individual_id.
 
         Leaves out a Pokemon that the player can't use yet. The trainer level can fall when
         mobile battles are undone, and an older Ankimon lets every Pokemon join. To save the
         team again, ask for it with_locked, or such a Pokemon loses its place.
+
+        Leaves out eggs, too, because they can't battle. The Team page asks for the team
+        with_eggs, so that they are shown and saved.
         """
         cursor = self.execute(
             f"""
@@ -3548,7 +3553,7 @@ class AnkimonDB:
         )
         results = []
         for row in cursor.fetchall():
-            if not with_locked and row["egg_type"] == "object":
+            if not (with_locked or with_eggs) and row["egg_type"] == "object":
                 continue
             if not with_locked and why_locked({UNLOCK_LEVEL: row[UNLOCK_LEVEL]}, self):
                 continue
