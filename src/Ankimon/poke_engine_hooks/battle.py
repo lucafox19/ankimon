@@ -29,6 +29,7 @@ from .move_tracking import (
     _ALL_MOVE_MARKERS,
     _MOVE_MARKERS,
     _MOVE_OUTCOME,
+    _RESTED,
     _move_landed,
     _move_outcomes,
     _track_move,
@@ -36,6 +37,7 @@ from .move_tracking import (
     _track_user_move,
 )
 from .patches import abilities as battle_abilities
+from .patches import rest
 
 ankimon_tracker_obj = None
 settings_obj = None
@@ -131,6 +133,7 @@ def simulate_battle_with_poke_engine(
             for change in entry_changes
             if change["key"].endswith(".active.status") and change["after"] is None
         ]
+        rest.forget_ended_sleep(state)
         mutator = StateMutator(state)
         _track_paradox_field_changes(mutator)
 
@@ -203,11 +206,17 @@ def simulate_battle_with_poke_engine(
             side: marker in chosen_outcome.instructions
             for side, marker in _ACTED.items()
         }
+        rested = [
+            side
+            for side, marker in _RESTED.items()
+            if marker in chosen_outcome.instructions
+        ]
         chosen_outcome.instructions = [
             instr
             for instr in chosen_outcome.instructions
             if instr not in _ALL_MOVE_MARKERS
             and instr not in _ACTED.values()
+            and instr not in _RESTED.values()
             and instr[0] != _MOVE_OUTCOME
         ]
 
@@ -237,6 +246,7 @@ def simulate_battle_with_poke_engine(
         ramping_moves.record_turn(
             mutator.state, turn_result, user_caller=ME_FIRST if me_first_copy else None
         )
+        rest.record_turn(mutator.state, rested)
 
         # Save changes from State to Pokemon objects (enhanced for volatile status)
         main_pokemon.hp = state.user.active.hp

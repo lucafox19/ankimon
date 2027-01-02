@@ -5,8 +5,8 @@ sleep, which the engine knows. Comatose is asleep for everything else, so
 Dream Eater works on its holder, and Hex, Infernal Parade and Wake-Up Slap are twice
 as strong.
 Rest asks the question the other way round: it fails for a Pokémon that cannot
-be put to sleep. A held Flame Orb or Toxic Orb does nothing to either of them;
-the engine asks only for the holder's type.
+be put to sleep, and for one at full HP. A held Flame Orb or Toxic Orb does nothing
+to a Comatose or a Shields Down holder; the engine asks only for the holder's type.
 
 The engine has no rule for Infernal Parade, nor for Wake-Up Slap, which also wakes
 whom it hits.
@@ -20,6 +20,9 @@ from .shields_down import in_meteor_form
 from .suppression import effective_ability
 
 COMATOSE = "comatose"
+#: The abilities whose holder can't fall asleep. Leaf Guard, which needs the sun, is in
+#: ``patches.conditions``.
+_SLEEPLESS = constants.IMMUNE_TO_SLEEP_ABILITIES | {COMATOSE, "purifyingsalt"}
 
 
 def asleep(target, attacker):
@@ -29,11 +32,23 @@ def asleep(target, attacker):
     )
 
 
-def _fails(move_id, attacker, defender):
+def _cannot_rest(user, foe, terrain):
+    return (
+        user.hp >= user.maxhp
+        or effective_ability(user, foe) in _SLEEPLESS
+        or in_meteor_form(user)
+        or (
+            terrain in (constants.ELECTRIC_TERRAIN, constants.MISTY_TERRAIN)
+            and user.is_grounded()
+        )
+    )
+
+
+def _fails(move_id, attacker, defender, terrain):
     if move_id == "dreameater":
         return not asleep(defender, attacker)
     if move_id == "rest":
-        return effective_ability(attacker, defender) == COMATOSE or in_meteor_form(attacker)
+        return _cannot_rest(attacker, defender, terrain)
     return False
 
 
@@ -41,7 +56,7 @@ def _move(original):
     def update_attacking_move(
         side, attacker, defender, move, other_move, first, weather, terrain
     ):
-        if _fails(move[constants.ID], attacker, defender):
+        if _fails(move[constants.ID], attacker, defender, terrain):
             move = do_nothing(move)
         return original(side, attacker, defender, move, other_move, first, weather, terrain)
 

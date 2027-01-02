@@ -363,7 +363,7 @@ def _process_battle_effects(
         # Track status applications
         if (
             key.endswith(".status")
-            and before in (FIGHTING, None)
+            and before != after
             and after not in (FIGHTING, None)
         ):
             target = "user" if key.startswith("user.") else "opponent"
@@ -519,16 +519,13 @@ def _process_battle_effects(
                 target = "user" if key.startswith("user.") else "opponent"
                 pokemon_name = get_pokemon_name(target)
 
-                # Status applied — fainting gets its own dedicated message
+                # Status applied, also in place of another one, as by Rest.
+                # Fainting gets its own dedicated message
                 # elsewhere (enemy_pokemon_fainted / player_pokemon_fainted),
                 # so skip it here: falling through to the generic
                 # status_unknown_apply template produced the nonsensical
                 # "X is affected by Fainted!".
-                if (
-                    before in (FIGHTING, None)
-                    and after not in (FIGHTING, None)
-                    and after != FAINTED
-                ):
+                if after not in (FIGHTING, None, FAINTED):
                     normalized_status = normalize_status_name(after)
                     translation_key = f"status_{normalized_status}_apply"
 

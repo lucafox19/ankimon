@@ -26,6 +26,10 @@ _ACTED = {
     constants.USER: ("_ankimon_user_acted",),
     constants.OPPONENT: ("_ankimon_opponent_acted",),
 }
+_RESTED = {
+    constants.USER: ("_ankimon_user_rested",),
+    constants.OPPONENT: ("_ankimon_opponent_rested",),
+}
 
 
 def _no_state_change(*_args):
@@ -82,8 +86,9 @@ def _move_landed(move_id, used, hit):
 
 def _track_move_outcomes(mutator):
     """Have this mutator's simulated strikes record a miss, Protect or Substitute,
-    and whether each side acted."""
-    for opcode in (_MOVE_OUTCOME, *(marker[0] for marker in _ACTED.values())):
+    and whether each side acted and whether Rest put it to sleep."""
+    markers = (*_ACTED.values(), *_RESTED.values())
+    for opcode in (_MOVE_OUTCOME, *(marker[0] for marker in markers)):
         mutator.apply_instructions[opcode] = _no_state_change
         mutator.reverse_instructions[opcode] = _no_state_change
 

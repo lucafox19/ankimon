@@ -24,6 +24,7 @@ from .patches.moves import (
     _install_two_turn_release,
 )
 from .patches.abilities import install as install_ability_patches
+from .patches.rest import _install_rest
 
 
 def _apply_engine_patch(patch):
@@ -65,6 +66,7 @@ def install_engine_patches():
         _install_ramping_moves,
         _install_fixed_damage_moves,
         _install_memento,
+        _install_rest,
         install_ability_patches,
     ):
         _apply_engine_patch(patch)

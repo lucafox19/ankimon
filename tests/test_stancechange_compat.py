@@ -171,6 +171,7 @@ def hook_env(monkeypatch):
             "_install_two_turn_release": lambda: None,
         },
         "abilities": {"install": lambda: None},
+        "rest": {"_install_rest": lambda: None},
     }
     for module_name, attrs in patch_modules.items():
         module = _module(
