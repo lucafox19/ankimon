@@ -58,7 +58,9 @@ def _move(original):
     ):
         if _fails(move[constants.ID], attacker, defender, terrain):
             move = do_nothing(move)
-        return original(side, attacker, defender, move, other_move, first, weather, terrain)
+        return original(
+            side, attacker, defender, move, other_move, first, weather, terrain
+        )
 
     return update_attacking_move
 
@@ -78,7 +80,9 @@ def _has_status(target, attacker):
     return target.status is not None or asleep(target, attacker)
 
 
-def _wakes(state, attacker, defender, attacking_side, defending_side, move_hit, hit_sub):
+def _wakes(
+    state, attacker, defender, attacking_side, defending_side, move_hit, hit_sub
+):
     """Wake-Up Slap wakes a sleeper. Comatose is no status that could end."""
     if move_hit and not hit_sub and defending_side.active.status == constants.SLEEP:
         return [(constants.MUTATOR_REMOVE_STATUS, defender, constants.SLEEP)]

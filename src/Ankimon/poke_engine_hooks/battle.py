@@ -42,6 +42,7 @@ from .patches import rest
 ankimon_tracker_obj = None
 settings_obj = None
 
+
 def simulate_battle_with_poke_engine(
     main_pokemon: Pokemon,
     enemy_pokemon: Pokemon,
@@ -129,7 +130,11 @@ def simulate_battle_with_poke_engine(
         # A status an ability shook off on entry has to end on the Pokémon as well,
         # which follows the turn's instructions.
         entry_cures = [
-            [constants.MUTATOR_REMOVE_STATUS, change["key"].split(".")[0], change["before"]]
+            [
+                constants.MUTATOR_REMOVE_STATUS,
+                change["key"].split(".")[0],
+                change["before"],
+            ]
             for change in entry_changes
             if change["key"].endswith(".active.status") and change["after"] is None
         ]
@@ -176,6 +181,7 @@ def simulate_battle_with_poke_engine(
                 _track_move(mutator, side, move_id)
         if me_first_copy is None:
             from . import get_all_state_instructions
+
             transpose_instructions = get_all_state_instructions(
                 mutator, main_move_normalized, enemy_move_normalized
             )

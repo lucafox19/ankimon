@@ -174,9 +174,7 @@ def hook_env(monkeypatch):
         "rest": {"_install_rest": lambda: None},
     }
     for module_name, attrs in patch_modules.items():
-        module = _module(
-            f"Ankimon.poke_engine_hooks.patches.{module_name}", **attrs
-        )
+        module = _module(f"Ankimon.poke_engine_hooks.patches.{module_name}", **attrs)
         monkeypatch.setitem(sys.modules, module.__name__, module)
         setattr(patches, module_name, module)
     conversion = _module(
@@ -202,9 +200,7 @@ def hook_env(monkeypatch):
     monkeypatch.setitem(sys.modules, spec.name, hook)
     spec.loader.exec_module(hook)
 
-    services = _module(
-        "Ankimon.services", services=SimpleNamespace(logger=None)
-    )
+    services = _module("Ankimon.services", services=SimpleNamespace(logger=None))
     monkeypatch.setitem(sys.modules, services.__name__, services)
     registry_spec = importlib.util.spec_from_file_location(
         "Ankimon.poke_engine_hooks.patch_registry_under_test",
