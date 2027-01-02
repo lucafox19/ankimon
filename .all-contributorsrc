@@ -381,6 +381,17 @@
       ],
       "nickname": "blessedrice0908",
       "discord_id": "721161371936620615"
+    },
+    {
+      "login": "lucafox19",
+      "name": "lucafox19",
+      "avatar_url": "https://github.com/lucafox19.png",
+      "profile": "https://github.com/lucafox19",
+      "contributions": [
+        "code"
+      ],
+      "nickname": "lucafox19",
+      "discord_id": ""
     }
   ],
   "contributorsPerLine": 5
