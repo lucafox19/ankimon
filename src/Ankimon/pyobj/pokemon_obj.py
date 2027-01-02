@@ -107,7 +107,7 @@ def with_session_status(record):
 def clear_session_statuses(active=None):
     """End every status of this session (the profile is closing).
 
-    Forgets every benched status and rest clock: both maps are keyed by
+    Forgets every benched status, rest clock and sleep by Rest: all are keyed by
     individual only, so they must not outlive the save their Pokémon belong
     to. Also cures ``active``, the live active Pokémon, and the ongoing
     battle's copy of its status. A save keeps no status, so a restart brings
@@ -116,6 +116,8 @@ def clear_session_statuses(active=None):
     """
     _benched_statuses.clear()
     _status_rest_since.clear()
+    if active is not None:
+        active.rest_sleep = {}
     _cure_active(active)
 
 
@@ -829,7 +831,10 @@ class PokemonObject:
         # take over the outgoing one's poison, confusion or boosts.
         outgoing_id = getattr(self, "individual_id", None)
         # to_dict() has neither. For the same Pokémon, that takes nothing away.
-        if "gift_id" in kwargs or kwargs.get("individual_id", outgoing_id) != outgoing_id:
+        if (
+            "gift_id" in kwargs
+            or kwargs.get("individual_id", outgoing_id) != outgoing_id
+        ):
             self.gift_id = kwargs.get("gift_id")
             self.gift_from = kwargs.get("gift_from")
         if "individual_id" in kwargs and kwargs["individual_id"] != outgoing_id:

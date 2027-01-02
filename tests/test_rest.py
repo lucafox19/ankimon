@@ -123,18 +123,52 @@ def test_a_cure_forgets_the_turns_rest_had_left():
 
 
 def test_the_sleep_carries_on_in_the_next_encounter():
+    """The game drops the battle's state for a new wild Pokémon, so play its own loop."""
     _run("""
-        for seed in range(25):
-            user = fighter()
-            _, state = turn(user, fighter("Raticate"), seed=seed)
-            user.battle_status = "slp"
-            foe, acted = fighter("Pidgey"), []
-            for later in range(3):
-                info, state = turn(user, foe, state, move="splash",
-                                   reset=int(later == 0), seed=seed + later)
-                acted.append(info["acted"]["user"])
-            assert acted == [False, False, True], (seed, acted)
-            assert "opponent" not in {key[0] for key in state._ankimon_rest_sleep}
+        driver.set_setting("battle.cards_per_round", 1)
+        main = driver.services.main_pokemon
+
+        from Ankimon.battle_loop import _state
+        from unittest.mock import patch
+        simulate = bridge.simulate_battle_with_poke_engine
+        infos = []
+
+        def record(*args, **options):
+            result = simulate(*args, **options)
+            infos.append(result[0])
+            return result
+
+        with patch("Ankimon.battle_loop.simulate_battle_with_poke_engine", record):
+            for seed in range(25):
+                for turns_before in (0, 1, 2):
+                    driver.encounter()
+                    random.seed(seed)
+                    main.current_hp = main.hp = 1
+                    main.battle_status = "fighting"
+                    driver.set_enemy({"species": "Snorlax", "level": 100})
+                    main.attacks = ["Rest"]
+                    driver.answer("good")
+                    assert main.battle_status == "slp", main.battle_status
+                    main.attacks = ["Splash"]
+                    infos.clear()
+                    for turn_number in range(3):
+                        if turn_number == turns_before:
+                            driver.encounter()
+                            assert _state.new_state is None
+                            driver.set_enemy({"species": "Snorlax", "level": 100})
+                        driver.answer("good")
+                    acted = [info["acted"]["user"] for info in infos]
+                    assert acted == [False, False, True], (seed, turns_before, acted)
+    """)
+
+
+def test_a_new_wild_pokemon_does_not_inherit_the_sleep():
+    _run("""
+        user, foe = fighter(), fighter("Raticate")
+        _, state = turn(user, foe, move="splash", foe_move="rest")
+        assert state.opponent.active.status == constants.SLEEP
+        _, state = turn(user, fighter("Pidgey"), None, move="splash")
+        assert state._ankimon_rest_sleep == {}
     """)
 
 
@@ -153,6 +187,36 @@ def test_the_sleep_waits_on_the_bench():
                                    reset=0 if later else switch, seed=seed + later)
                 acted.append(info["acted"]["user"])
             assert acted == [False, False, True], (seed, acted)
+    """)
+
+
+def test_the_sleep_waits_on_the_bench_for_a_later_encounter():
+    _run("""
+        for seed in range(25):
+            # The game keeps one object for the active Pokémon and loads each into it.
+            user = fighter()
+            user.individual_id = "one"
+            turn(user, fighter("Raticate"), seed=seed)
+            user.individual_id, user.battle_status = "two", "fighting"
+            turn(user, fighter("Pidgey"), move="splash", seed=seed)
+            user.individual_id, user.battle_status = "one", "slp"
+            foe, state, acted = fighter("Rattata"), None, []
+            for later in range(3):
+                info, state = turn(user, foe, state, move="splash", seed=seed + later)
+                acted.append(info["acted"]["user"])
+            assert acted == [False, False, True], (seed, acted)
+    """)
+
+
+def test_closing_the_profile_forgets_the_sleep():
+    _run("""
+        from Ankimon.pyobj.pokemon_obj import clear_session_statuses
+
+        user = fighter()
+        turn(user, fighter("Raticate"))
+        assert user.rest_sleep
+        clear_session_statuses(user)
+        assert user.rest_sleep == {}
     """)
 
 

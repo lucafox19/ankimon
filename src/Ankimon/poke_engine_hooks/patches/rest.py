@@ -26,11 +26,21 @@ def _turns_left(state, side):
     return getattr(state, "_ankimon_rest_sleep", {}).get(_sleeper(state, side))
 
 
-def companions_asleep(state):
-    """The player's Pokémon that Rest still has asleep, for the next encounter."""
-    return {
+def saved_sleep(pokemon):
+    """The sleep to go on with in a new encounter. See ``save_sleep``."""
+    saved = getattr(pokemon, "rest_sleep", None)
+    return dict(saved) if isinstance(saved, dict) else {}
+
+
+def save_sleep(state, pokemon):
+    """Keep the sleep of the player's Pokémon on the active one, like its status.
+
+    The game drops the battle's state when the next wild Pokémon appears. It loads each
+    Pokémon that switches in into the same object, so this has those on the bench too.
+    """
+    pokemon.rest_sleep = {
         sleeper: turns
-        for sleeper, turns in getattr(state, "_ankimon_rest_sleep", {}).items()
+        for sleeper, turns in state._ankimon_rest_sleep.items()
         if sleeper[0] == constants.USER
     }
 

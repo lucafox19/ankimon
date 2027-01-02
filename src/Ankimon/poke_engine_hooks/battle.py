@@ -253,6 +253,7 @@ def simulate_battle_with_poke_engine(
             mutator.state, turn_result, user_caller=ME_FIRST if me_first_copy else None
         )
         rest.record_turn(mutator.state, rested)
+        rest.save_sleep(mutator.state, main_pokemon)
 
         # Save changes from State to Pokemon objects (enhanced for volatile status)
         main_pokemon.hp = state.user.active.hp

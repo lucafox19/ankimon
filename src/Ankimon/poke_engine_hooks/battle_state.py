@@ -25,7 +25,7 @@ from .ability_rules.suppression import (
     switched_off,
 )
 from .patches.items import _apply_entry_item
-from .patches.rest import companions_asleep
+from .patches.rest import saved_sleep
 
 COMPANION_SWITCH = 2
 # Abilities that act on entry once in a battle, so not again as Neutralizing Gas lifts.
@@ -304,14 +304,13 @@ def prepare_battle_state(main_pokemon, enemy_pokemon, state, reset, entry_change
         wild.volatile_status.discard("curse")
         if state is not None:
             wild.volatile_status.clear()
-        rest_sleep = companions_asleep(state)
         state = _AnkimonEngineState(
             reset_side(player), reset_side(wild), None, None, False
         )
         state._ankimon_bench_items = {}
         state._ankimon_booster_sides = set()
         state._ankimon_enemy_key = enemy_key
-        state._ankimon_rest_sleep = rest_sleep
+        state._ankimon_rest_sleep = saved_sleep(main_pokemon)
 
     state._ankimon_main_individual_id = getattr(main_pokemon, "individual_id", None)
     state._ankimon_main_stats = dict(main_pokemon.stats)
